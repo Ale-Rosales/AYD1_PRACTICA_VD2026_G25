@@ -10,6 +10,8 @@
 4. Copiar `frontend/.env.example` a `frontend/.env`; instalar `npm install` e iniciar `npm run dev` (puerto 5173).
 5. Abrir navegador y realizar registro/ingreso. Pruebas de tarifas con `npm test` y compilación UI con `npm run build`.
 
+En Windows también se puede usar `npm.cmd` en lugar de `npm` para estos comandos.
+
 No cargar secretos `.env` ni fotos/comprobantes a Git. El script `seed` crea/modifica administrador usando configuración privada; se debe evitar ejecutarlo sin control en una base productiva. El seed es **solo demostrativo**.
 
 ## 2. Matriz de selección tecnológica
@@ -41,7 +43,7 @@ flowchart TB
   API --> FS[(Disco local: fotos y comprobantes)]
 ```
 
-**Rutas:** `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/auth/me`, `POST /api/auth/me/avatar`; `GET/POST /api/spaces`, `PUT /api/spaces/:id`, `GET /api/spaces/:id/availability?date=...`; `GET/POST /api/reservations`, `POST /api/reservations/:id/decision`, `POST /api/reservations/:id/cancel`; `POST /api/reservations/:id/pay`, `GET /api/payments/pending`, `POST /api/payments/:id/decision`; `GET /api/reports/history`, `income`, `occupancy`, `occupancy-slots`, `cancellations`. Todos, salvo registro, login y health, exigen JWT.
+**Rutas:** `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/auth/me`, `POST /api/auth/me/avatar`; `GET/POST /api/spaces`, `PUT /api/spaces/:id`, `GET /api/spaces/:id/availability?date=...`; `GET/POST /api/reservations`, `POST /api/reservations/:id/decision`, `POST /api/reservations/:id/cancel`; `POST /api/reservations/:id/pay`, `GET /api/payments/pending`, `POST /api/payments/:id/decision`; `GET /api/reports/history`, `income`, `occupancy`, `occupancy-slots`, `cancellations`. Las rutas funcionales privadas exigen JWT; registro, login y health son públicas. Los avatares se sirven como archivos estáticos, mientras que los comprobantes tienen control de acceso.
 
 **Zona horaria SQL:** cada conexión a MySQL establece `time_zone='-06:00'` para uniformar `NOW()` con los horarios de trabajo de Guatemala. La fecha del navegador se normaliza al mismo huso.
 
@@ -151,7 +153,7 @@ sequenceDiagram
   UI-->>M: Ver aprobación pendiente o continuar a pago
 ```
 
-El bloqueo **de la fila del miembro y del espacio** antes de consultar el solapamiento serializa solicitudes concurrentes del mismo miembro y espacio, incluso cuando reservan salas distintas. InnoDB garantiza exclusión mutua entre transacciones que bloquean las mismas filas. Se aplica condición de intersección **`start_at < nuevo_fin AND end_at > nuevo_inicio`**, permitiendo reservas contiguas sin solapamiento. Se reintenta un deadlock limitado a tres veces.
+El bloqueo **de la fila del miembro y del espacio** antes de consultar el solapamiento serializa solicitudes concurrentes del mismo miembro y espacio, incluso cuando reservan salas distintas. InnoDB garantiza exclusión mutua entre transacciones que bloquean las mismas filas. Se aplica condición de intersección **`start_at < nuevo_fin AND end_at > nuevo_inicio`**, permitiendo reservas contiguas sin solapamiento. La transacción permite hasta tres intentos en total ante deadlock o timeout de bloqueo.
 
 ## 7. Diagrama de secuencia: validación, pago y cancelación
 
@@ -194,7 +196,7 @@ sequenceDiagram
 | `cancelled` | Cancelada dentro de plazo | Reembolso simulado 80 % si cobrada |
 | `rejected` | Aprobación o transferencia rechazada | Bloque liberado |
 
-**Tarifas:** escritorio Q75/jornada; junta Q120 por cada hora completa (mínimo 1); capacitación Q500/bloque de 4 h. Los cobros están representados como `DECIMAL(10,2)` en MySQL; nunca se redondean valores intermedios con floats para inventar tarifas. Para reembolsos se registra exactamente el 80 % con dos decimales.
+**Tarifas:** escritorio Q75/jornada; junta Q120 por cada hora completa (mínimo 1); capacitación Q500/bloque de 4 h. Los cobros están representados como `DECIMAL(10,2)` en MySQL; las tarifas se calculan en el servidor y los importes persistidos conservan dos decimales. Para reembolsos se registra exactamente el 80 % con dos decimales.
 
 **Traslapes:** tanto pendientes como confirmadas bloquean ocupación. La reserva de un miembro en espacio distinto durante el mismo intervalo también se rechaza. Existen controles de disponibilidad desde frontend solo para visualización; el servidor es autoridad final.
 
