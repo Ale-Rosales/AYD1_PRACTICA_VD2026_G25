@@ -1,16 +1,16 @@
 # Manual técnico y justificación tecnológica — WORKHUB
 
-
-
-## 1. Requisitos y ejecución
+## 1. Requisitos y ejecución del proyecto
 
 **Plataforma de demostración:** Windows 10/11, Node.js 22, MySQL 8, Git y navegador moderno. Usar dos terminales, para API y web. Instrucciones completas en `README.md`.
 
 1. Importar `database/schema.sql` en MySQL Workbench, conectando al servidor local con un usuario que pueda crear la base `workhub`.
-2. Copiar `backend/.env.example` a `backend/.env`, cambiar credenciales y secretos, instalar `npm.cmd install` y ejecutar `npm.cmd run seed`.
-3. Iniciar API con `npm.cmd run dev` en `backend` (puerto 4000), y verificar `http://localhost:4000/api/health`.
-4. Copiar `frontend/.env.example` a `frontend/.env`; instalar `npm.cmd install` e iniciar `npm.cmd run dev` (puerto 5173).
-5. Abrir navegador y realizar registro/ingreso. Pruebas de tarifas con `npm.cmd test` y compilación UI con `npm.cmd run build`.
+2. Copiar `backend/.env.example` a `backend/.env`, cambiar credenciales y secretos, instalar `npm install` y ejecutar `npm run seed`.
+3. Iniciar API con `npm run dev` en `backend` (puerto 4000), y verificar `http://localhost:4000/api/health`.
+4. Copiar `frontend/.env.example` a `frontend/.env`; instalar `npm install` e iniciar `npm run dev` (puerto 5173).
+5. Abrir navegador y realizar registro/ingreso. Pruebas de tarifas con `npm test` y compilación UI con `npm run build`.
+
+En Windows también se puede usar `npm.cmd` en lugar de `npm` para estos comandos.
 
 No cargar secretos `.env` ni fotos/comprobantes a Git. El script `seed` crea/modifica administrador usando configuración privada; se debe evitar ejecutarlo sin control en una base productiva. El seed es **solo demostrativo**.
 
@@ -212,4 +212,3 @@ sequenceDiagram
 - Validación de campos y límites de archivos 3 MB; tarjetas de prueba no son persistidas; comprobantes de transferencia no se exponen vía ruta estática sin autenticación.
 - No se usan generadores de CRUD, módulos de auth prefabricados, templates completos, servicios BaaS ni integración bancaria real.
 - La solución es para demostración local. En producción real faltaría HTTPS, protección CSRF en cookies si se cambian sesiones, rate limiting persistente, MIME sniffing, antivirus en adjuntos, auditoría de acciones, backups, política de retención y pruebas de carga.
-
